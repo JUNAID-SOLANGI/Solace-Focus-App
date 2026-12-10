@@ -1,0 +1,6 @@
+{
+  "name": "Solace",
+  "description": "Mindful focus timer, reflection journal, growing apple tree, and playful meadow companion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

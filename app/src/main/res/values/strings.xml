@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Solace</string>
+    <string name="tagline">A 3D focus meadow, cozy cottage, growing apple tree &amp; gentle reflections</string>
+    <string name="sign_in_title">Welcome to Solace</string>
+    <string name="sign_in_subtitle">Sign in with Google to sync your focus sessions, reflection journal, apple tree, and meadow companions across devices.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_focus">Focus</string>
+    <string name="nav_journal">Journal</string>
+    <string name="nav_tree">Tree</string>
+    <string name="nav_goals">Goals</string>
+    <string name="nav_shop">Shop</string>
+    <string name="ready_when_you_are">Ready when you are</string>
+    <string name="paused_napping">Paused · Your friend is napping</string>
+    <string name="deep_focus">Deep focus</string>
+    <string name="intent_placeholder">What will you focus on? (optional)</string>
+    <string name="start_focusing">Start focusing</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="finish">Finish</string>
+    <string name="discard_session">Discard session</string>
+    <string name="journal_title">Journal</string>
+    <string name="journal_subtitle">Everything you have done. Look at that!</string>
+    <string name="journal_empty">No entries yet. Finish a focus session and your first win lands here.</string>
+    <string name="tree_title">Your apple tree</string>
+    <string name="tree_subtitle_has">One apple per session. Tap a glowing apple to harvest it.</string>
+    <string name="tree_subtitle_empty">Your first session grows the first apple.</string>
+    <string name="goals_title">Goals</string>
+    <string name="goals_subtitle">Small steps, every day</string>
+    <string name="shop_title">Shop</string>
+    <string name="shop_subtitle">Spend the coins you earn by focusing</string>
+    <string name="developer_credit">App developed by Junaid Solangi</string>
+    <string name="backup_export">Back up my data</string>
+    <string name="backup_import">Restore backup</string>
+    <string name="wipe_entries">Delete everything</string>
+</resources>

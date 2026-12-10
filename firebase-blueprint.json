@@ -1,0 +1,50 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores the user's focus preferences, daily goal, companion pet, owned meadow items, bonus coins, and claimed weekly quests.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "minutes": { "type": "integer", "description": "Default focus session length in minutes (1..180)." },
+        "goalMinutes": { "type": "integer", "description": "Daily focus goal in minutes (10..600)." },
+        "companion": { "type": "string", "enum": ["bunny", "cat", "fox"], "description": "Active meadow companion." },
+        "ownedItems": { "type": "array", "description": "IDs of owned pets and meadow decorations." },
+        "extraCoins": { "type": "integer", "description": "Bonus coins from harvested apples and claimed quests." },
+        "claimedQuests": { "type": "array", "description": "Claimed weekly quest keys (weekStart:questId)." },
+        "soundMode": { "type": "string", "enum": ["off", "rain", "wind", "birds"], "description": "Ambient sound preference." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "minutes", "goalMinutes", "companion", "ownedItems", "extraCoins", "claimedQuests", "soundMode", "createdAt", "updatedAt"]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "A completed focus session with optional reflection note, mood rating, and apple harvest state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "startTimeMs": { "type": "integer", "description": "Epoch milliseconds when the focus session started." },
+        "endTimeMs": { "type": "integer", "description": "Epoch milliseconds when the focus session ended." },
+        "seconds": { "type": "integer", "description": "Focused duration in seconds (1..86400)." },
+        "intent": { "type": "string", "description": "Optional focus intention label." },
+        "note": { "type": "string", "description": "Optional reflection journal note." },
+        "mood": { "type": "integer", "description": "Mood index: 0=Tough, 1=Okay, 2=Good, 3=On fire." },
+        "harvested": { "type": "boolean", "description": "Whether the apple grown from this session has been harvested." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "startTimeMs", "endTimeMs", "seconds", "intent", "note", "mood", "harvested", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user Solace profile, preferences, shop ownership, and quest claims."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "User's completed focus sessions, journal reflections, and orchard apples."
+    }
+  }
+}

@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.minutes is int && data.minutes >= 1 && data.minutes <= 180 &&
+             data.goalMinutes is int && data.goalMinutes >= 10 && data.goalMinutes <= 600 &&
+             data.companion in ['bunny', 'cat', 'fox'] &&
+             data.ownedItems is list && data.ownedItems.size() <= 20 &&
+             (data.ownedItems.size() == 0 || data.ownedItems[0] is string) &&
+             data.extraCoins is int && data.extraCoins >= 0 && data.extraCoins <= 1000000 &&
+             data.claimedQuests is list && data.claimedQuests.size() <= 300 &&
+             (data.claimedQuests.size() == 0 || data.claimedQuests[0] is string) &&
+             data.soundMode in ['off', 'rain', 'wind', 'birds'];
+    }
+
+    function isValidFocusSession(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.startTimeMs is int && data.startTimeMs > 0 &&
+             data.endTimeMs is int && data.endTimeMs > 0 &&
+             data.seconds is int && data.seconds >= 1 && data.seconds <= 86400 &&
+             data.intent is string && data.intent.size() <= 100 &&
+             data.note is string && data.note.size() <= 1000 &&
+             data.mood is int && data.mood >= 0 && data.mood <= 3 &&
+             data.harvested is bool;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'minutes', 'goalMinutes', 'companion', 'ownedItems', 'extraCoins', 'claimedQuests', 'soundMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'minutes', 'goalMinutes', 'companion', 'ownedItems', 'extraCoins', 'claimedQuests', 'soundMode', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['minutes', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['goalMinutes', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['soundMode', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['companion', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ownedItems', 'companion', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ownedItems', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['extraCoins', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['claimedQuests', 'extraCoins', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['minutes', 'goalMinutes', 'companion', 'ownedItems', 'extraCoins', 'claimedQuests', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll(['userId', 'startTimeMs', 'endTimeMs', 'seconds', 'intent', 'note', 'mood', 'harvested', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'startTimeMs', 'endTimeMs', 'seconds', 'intent', 'note', 'mood', 'harvested', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidFocusSession(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidFocusSession(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['note', 'mood', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['harvested', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['note', 'mood', 'harvested', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+    }
+  }
+}
