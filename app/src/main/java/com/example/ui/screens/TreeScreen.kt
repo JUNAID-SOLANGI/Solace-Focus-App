@@ -26,10 +26,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +72,7 @@ import kotlin.math.roundToInt
 fun TreeScreen(
     model: SolaceUiModel,
     newlyGrownId: String?,
+    onClearNewlyGrown: () -> Unit = {},
     onHarvestApple: (FocusSession) -> Unit,
     onHarvestAll: () -> Unit,
     onExportBackup: () -> Unit,
@@ -80,6 +83,13 @@ fun TreeScreen(
 ) {
     var pickedSessionId by remember { mutableStateOf<String?>(null) }
     var showWipeConfirm by remember { mutableStateOf(false) }
+
+    LaunchedEffect(newlyGrownId) {
+        if (newlyGrownId != null) {
+            delay(1800L)
+            onClearNewlyGrown()
+        }
+    }
 
     val chronological = remember(model.sessions) { model.sessions.sortedBy { it.endTimeMs } }
     val shownApples = remember(chronological) { chronological.takeLast(60) }

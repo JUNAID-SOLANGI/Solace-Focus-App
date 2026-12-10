@@ -230,29 +230,29 @@ class Meadow3DSceneRenderer : SolaceSceneRenderer {
         // 3D Pond with Ducks, Lilypads & Interactive Ripples
         Solace3DParts.drawPondAndDucks(
             shader = shader,
-            x = -0.14f, y = 0.138f, z = 0.80f,
+            x = -0.14f, y = 0.122f, z = 0.80f,
             timeSec = effTime,
             showDucks = true,
             visitorAtRightShore = anyAtRightPond,
             visitorAtLeftShore = anyAtLeftPond,
         )
 
-        // 11. Two tiny 3D Fluffy Sheep walking & drinking at pond
+        // 11. Two larger 3D Fluffy Sheep walking & drinking at pond
         Solace3DParts.drawSheep3D(
             shader = shader,
             x = sheep1Pose.x, y = surfaceHeightAt(sheep1Pose.x, sheep1Pose.z), z = sheep1Pose.z,
-            scale = 0.42f, ryDeg = sheep1Pose.yawDeg,
+            scale = 1.12f, ryDeg = sheep1Pose.yawDeg,
             timeSec = effTime,
             isWalking = sheep1Pose.isMoving,
-            sipPitchDeg = if (sheep1Pose.isPondVisit) 16f + sin((effTime * 4.5f).toDouble()).toFloat() * 6f else 0f,
+            sipPitchDeg = if (sheep1Pose.isPondVisit) 14f + sin((effTime * 4.5f).toDouble()).toFloat() * 5f else 0f,
         )
         Solace3DParts.drawSheep3D(
             shader = shader,
             x = sheep2Pose.x, y = surfaceHeightAt(sheep2Pose.x, sheep2Pose.z), z = sheep2Pose.z,
-            scale = 0.34f, ryDeg = sheep2Pose.yawDeg,
+            scale = 0.94f, ryDeg = sheep2Pose.yawDeg,
             timeSec = effTime + 1.4f,
             isWalking = sheep2Pose.isMoving,
-            sipPitchDeg = if (sheep2Pose.isPondVisit) 16f + sin((effTime * 4.8f).toDouble()).toFloat() * 6f else 0f,
+            sipPitchDeg = if (sheep2Pose.isPondVisit) 14f + sin((effTime * 4.8f).toDouble()).toFloat() * 5f else 0f,
         )
 
         // 12. 3D Wildflowers (at least 4 starter flowers + 2 per session up to 16)
@@ -288,20 +288,20 @@ class Meadow3DSceneRenderer : SolaceSceneRenderer {
             Solace3DParts.drawDecorItem3D(shader, DecorItem.LANTERN, 0.24f, 0.145f, 0.26f, 0.78f, isNight, effTime)
         }
         if (DecorItem.BENCH.id in s.ownedDecorIds) {
-            Solace3DParts.drawDecorItem3D(shader, DecorItem.BENCH, -0.78f, 0.135f, 0.78f, 0.78f, isNight, effTime)
+            Solace3DParts.drawDecorItem3D(shader, DecorItem.BENCH, -1.04f, surfaceHeightAt(-1.04f, 0.58f), 0.58f, 0.78f, isNight, effTime)
         }
         if (DecorItem.SUNFLOWERS.id in s.ownedDecorIds) {
-            Solace3DParts.drawDecorItem3D(shader, DecorItem.SUNFLOWERS, 1.08f, 0.125f, 0.42f, 0.85f, isNight, effTime)
+            Solace3DParts.drawDecorItem3D(shader, DecorItem.SUNFLOWERS, 1.08f, surfaceHeightAt(1.08f, 0.42f), 0.42f, 0.85f, isNight, effTime)
         }
 
-        // 14. Tiny 3D Companion (Bunny / Cat / Fox) walking & interacting with pond
+        // 14. 3D Companion (Bunny / Cat / Fox) walking & interacting with pond
         val walkHopY = if (companionPose.isMoving) {
-            val amp = if (s.companion == CompanionType.BUNNY) 0.042f else 0.018f
+            val amp = if (s.companion == CompanionType.BUNNY) 0.040f else 0.014f
             abs(sin((timeSec * 9.5f).toDouble())).toFloat() * amp
         } else 0f
-        val walkRoll = if (companionPose.isMoving) sin((timeSec * 9.5f).toDouble()).toFloat() * 5.5f else 0f
+        val walkRoll = if (companionPose.isMoving) sin((timeSec * 9.5f).toDouble()).toFloat() * 5.0f else 0f
         val sipPitch = if (companionPose.isPondVisit && cheerAmt < 0.05f) {
-            16f + sin((timeSec * 4.2f).toDouble()).toFloat() * 6f
+            14f + sin((timeSec * 4.2f).toDouble()).toFloat() * 5f
         } else 0f
 
         Solace3DParts.drawCompanion3D(
@@ -310,7 +310,7 @@ class Meadow3DSceneRenderer : SolaceSceneRenderer {
             x = companionPose.x,
             y = surfaceHeightAt(companionPose.x, companionPose.z),
             z = companionPose.z,
-            scale = 0.46f,
+            scale = 0.43f,
             ryDeg = companionPose.yawDeg,
             isPaused = s.isPaused,
             cheerAmt = cheerAmt,
@@ -337,8 +337,9 @@ class Meadow3DSceneRenderer : SolaceSceneRenderer {
     }
 
     private fun surfaceHeightAt(x: Float, z: Float): Float {
-        val d = hypot(x, z)
-        return (0.148f - d * 0.028f).coerceAtLeast(0.06f)
+        val turfR = 1.55f * 1.01f
+        val ratioSq = ((x * x + z * z) / (turfR * turfR)).coerceIn(0f, 0.96f)
+        return (-0.02f + 0.16f * sqrt(1f - ratioSq)).coerceAtLeast(0.02f)
     }
 
     private data class WalkWaypoint(
@@ -395,24 +396,24 @@ class Meadow3DSceneRenderer : SolaceSceneRenderer {
 
     companion object {
         private val COMPANION_LOOP = listOf(
-            WalkWaypoint(0.46f, 0.42f, moveSec = 2.6f, pauseSec = 3.2f), // walks to pond right shore
-            WalkWaypoint(0.28f, 0.72f, moveSec = 2.2f, pauseSec = 1.4f, isPondVisit = true),
-            WalkWaypoint(-0.08f, 0.44f, moveSec = 2.4f, pauseSec = 1.6f),
-            WalkWaypoint(-0.50f, 0.34f, moveSec = 2.5f, pauseSec = 1.2f),
-            WalkWaypoint(0.18f, 0.30f, moveSec = 2.4f, pauseSec = 1.6f),
-            WalkWaypoint(0.56f, 0.14f, moveSec = 2.2f, pauseSec = 1.5f),
+            WalkWaypoint(0.52f, 0.44f, moveSec = 2.6f, pauseSec = 3.2f), // walks to pond right shore
+            WalkWaypoint(0.35f, 0.76f, moveSec = 2.2f, pauseSec = 1.4f, isPondVisit = true),
+            WalkWaypoint(-0.04f, 0.44f, moveSec = 2.4f, pauseSec = 1.6f),
+            WalkWaypoint(-0.44f, 0.32f, moveSec = 2.5f, pauseSec = 1.2f),
+            WalkWaypoint(0.06f, 0.22f, moveSec = 2.4f, pauseSec = 1.6f),
+            WalkWaypoint(0.56f, 0.16f, moveSec = 2.2f, pauseSec = 1.5f),
         )
 
         private val SHEEP1_LOOP = listOf(
-            WalkWaypoint(-0.98f, 0.36f, moveSec = 2.8f, pauseSec = 3.2f),
-            WalkWaypoint(-0.56f, 0.78f, moveSec = 2.5f, pauseSec = 1.8f, isPondVisit = true),
-            WalkWaypoint(-0.84f, 0.62f, moveSec = 2.6f, pauseSec = 2.0f),
+            WalkWaypoint(-0.78f, 0.28f, moveSec = 2.8f, pauseSec = 3.2f),
+            WalkWaypoint(-0.66f, 0.74f, moveSec = 2.5f, pauseSec = 1.8f, isPondVisit = true),
+            WalkWaypoint(-0.72f, 0.44f, moveSec = 2.6f, pauseSec = 2.0f),
         )
 
         private val SHEEP2_LOOP = listOf(
-            WalkWaypoint(-0.86f, 0.64f, moveSec = 2.6f, pauseSec = 3.0f),
-            WalkWaypoint(-0.46f, 0.94f, moveSec = 2.8f, pauseSec = 1.8f, isPondVisit = true),
-            WalkWaypoint(-1.04f, 0.50f, moveSec = 2.4f, pauseSec = 2.2f),
+            WalkWaypoint(-0.82f, 0.92f, moveSec = 2.6f, pauseSec = 3.0f),
+            WalkWaypoint(-0.44f, 1.14f, moveSec = 2.8f, pauseSec = 1.8f, isPondVisit = true),
+            WalkWaypoint(-0.66f, 1.02f, moveSec = 2.4f, pauseSec = 2.2f),
         )
     }
 
@@ -455,18 +456,7 @@ class Meadow3DSceneRenderer : SolaceSceneRenderer {
 
     private fun rememberMeadowApples(sessionCount: Int, recentColors: List<Color>): List<Apple3DPlacement> {
         val count = min(10, maxOf(3, sessionCount))
-        val spots = listOf(
-            Triple(-0.24f, 0.36f, 0.34f),
-            Triple(0.24f, 0.40f, 0.30f),
-            Triple(0.02f, 0.56f, 0.36f),
-            Triple(-0.34f, 0.24f, 0.12f),
-            Triple(0.34f, 0.28f, -0.05f),
-            Triple(-0.18f, 0.50f, -0.26f),
-            Triple(0.18f, 0.48f, -0.28f),
-            Triple(0.0f, 0.22f, 0.42f),
-            Triple(-0.26f, 0.34f, -0.18f),
-            Triple(0.28f, 0.36f, 0.18f),
-        )
+        val spots = Solace3DParts.CANOPY_ATTACHMENT_POINTS
         return List(count) { i ->
             val sp = spots[i]
             val col = recentColors.getOrNull(i) ?: when (i % 3) {
@@ -479,7 +469,7 @@ class Meadow3DSceneRenderer : SolaceSceneRenderer {
                 wx = sp.first, wy = sp.second, wz = sp.third,
                 r = col.red, g = col.green, b = col.blue,
                 harvested = i >= sessionCount,
-                scale = 0.85f,
+                scale = 0.88f,
             )
         }
     }
@@ -499,6 +489,9 @@ class AppleTree3DSceneRenderer : SolaceSceneRenderer {
     @Volatile var basketCount: Int = 0
 
     @Volatile private var latestHits: List<TreeAppleHit> = emptyList()
+    private var initializedSeen = false
+    private val seenAppleIds = HashSet<String>()
+    private val spawnTimesSec = HashMap<String, Float>()
 
     private val proj = Mat4.create()
     private val view = Mat4.create()
@@ -557,8 +550,27 @@ class AppleTree3DSceneRenderer : SolaceSceneRenderer {
             Solace3DParts.drawWildflower3D(shader, fx, 0.09f, fz, 1.0f, 0.84f, 0.38f, sway)
         }
 
-        // Compute spherical 3D canopy positions for each apple session (up to 60)
-        val placements = buildSphericalApples(list)
+        // Track newly grown apple entrance timestamps so scale-up & bounce runs once smoothly
+        val newId = newlyGrownId
+        if (!initializedSeen) {
+            for (sess in list) {
+                if (sess.id != newId) {
+                    seenAppleIds.add(sess.id)
+                }
+            }
+            initializedSeen = true
+        }
+        for (sess in list) {
+            if (sess.id !in seenAppleIds) {
+                seenAppleIds.add(sess.id)
+                spawnTimesSec[sess.id] = timeSec
+            } else if (sess.id == newId && sess.id !in spawnTimesSec) {
+                spawnTimesSec[sess.id] = timeSec
+            }
+        }
+
+        // Compute outer canopy attachment points for each apple session (up to 60)
+        val placements = buildOuterCanopyApples(list, timeSec)
         val rawHits = ArrayList<Pair<Apple3DPlacement, ScreenPoint>>(placements.size)
         val swayDeg = sin((timeSec * 1.15f).toDouble()).toFloat() * 1.8f
 
@@ -570,7 +582,7 @@ class AppleTree3DSceneRenderer : SolaceSceneRenderer {
             timeSec = timeSec,
             apples = placements,
             pickedId = pickedSessionId,
-            newlyGrownId = newlyGrownId,
+            newlyGrownId = newId,
             showBasket = basketCount > 0,
             viewportW = width,
             viewportH = height,
@@ -585,26 +597,22 @@ class AppleTree3DSceneRenderer : SolaceSceneRenderer {
         }
     }
 
-    private fun buildSphericalApples(list: List<FocusSession>): List<Apple3DPlacement> {
-        val total = list.size.coerceAtLeast(12)
-        val goldenAngle = 2.3999632
+    private fun buildOuterCanopyApples(list: List<FocusSession>, timeSec: Float): List<Apple3DPlacement> {
+        val spots = Solace3DParts.CANOPY_ATTACHMENT_POINTS
         return list.mapIndexed { i, sess ->
-            // Distribute around the outer 3D foliage surface (front/sides/top/back)
-            val t = (i + 0.5) / total
-            val phi = i * goldenAngle
-            val yNorm = 1.0 - 1.55 * t // spans from top (+1.0) down to lower canopy (-0.55)
-            val ringR = sqrt((1.0 - yNorm * yNorm).coerceAtLeast(0.05))
-            val radius = 0.45f
-            val ax = (cos(phi) * ringR * radius).toFloat()
-            val ay = (0.42 + yNorm * 0.34).toFloat()
-            val az = (sin(phi) * ringR * radius).toFloat()
+            val sp = spots[i % spots.size]
             val moodCol = MoodOption.fromIndex(sess.mood.toInt()).appleColor
+            val age = spawnTimesSec[sess.id]?.let { start ->
+                val dt = timeSec - start
+                if (dt in 0f..1.05f) dt else null
+            }
             Apple3DPlacement(
                 id = sess.id,
-                wx = ax, wy = ay, wz = az,
+                wx = sp.first, wy = sp.second, wz = sp.third,
                 r = moodCol.red, g = moodCol.green, b = moodCol.blue,
                 harvested = sess.harvested,
-                scale = 0.92f,
+                scale = 0.96f,
+                popAgeSec = age,
             )
         }
     }
@@ -643,7 +651,7 @@ class ShopItem3DSceneRenderer : SolaceSceneRenderer {
                 DecorItem.BLOSSOM, DecorItem.WINDMILL -> 0.42f
                 else -> 0.28f
             }
-            is ShopPreviewTarget.Companion -> 0.30f
+            is ShopPreviewTarget.Companion -> 0.24f
         }
         val dist = when (val t = target) {
             is ShopPreviewTarget.Decor -> when (t.item) {

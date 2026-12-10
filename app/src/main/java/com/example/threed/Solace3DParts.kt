@@ -17,9 +17,141 @@ data class Apple3DPlacement(
     val b: Float,
     val harvested: Boolean,
     val scale: Float = 1f,
+    val popAgeSec: Float? = null,
+)
+
+data class CanopyBlob(
+    val cx: Float,
+    val cy: Float,
+    val cz: Float,
+    val rx: Float,
+    val ry: Float,
+    val rz: Float,
+    val greenShade: Float,
 )
 
 object Solace3DParts {
+
+    val TREE_CANOPY_BLOBS = listOf(
+        CanopyBlob(0f, 0.42f, 0f, 0.48f, 0.48f * 0.88f, 0.48f, 0.64f),
+        CanopyBlob(-0.30f, 0.30f, 0.16f, 0.34f, 0.34f * 0.88f, 0.34f, 0.73f),
+        CanopyBlob(0.30f, 0.30f, 0.16f, 0.34f, 0.34f * 0.88f, 0.34f, 0.70f),
+        CanopyBlob(-0.22f, 0.32f, -0.24f, 0.33f, 0.33f * 0.88f, 0.33f, 0.67f),
+        CanopyBlob(0.24f, 0.32f, -0.22f, 0.33f, 0.33f * 0.88f, 0.33f, 0.73f),
+        CanopyBlob(0f, 0.64f, 0.04f, 0.34f, 0.34f * 0.88f, 0.34f, 0.76f),
+        CanopyBlob(0f, 0.22f, 0.28f, 0.28f, 0.28f * 0.88f, 0.28f, 0.72f),
+    )
+
+    private val PRIMARY_APPLE_DIRS = listOf(
+        Triple(-0.44f, 0.48f, 0.76f),  // Upper-left outer canopy
+        Triple(0.45f, 0.44f, 0.77f),   // Upper-right outer canopy
+        Triple(-0.74f, 0.14f, 0.66f),  // Middle-left outer canopy
+        Triple(0.72f, 0.18f, 0.67f),   // Middle-right outer canopy
+        Triple(-0.56f, -0.20f, 0.80f), // Lower-left outer canopy
+        Triple(0.58f, -0.18f, 0.79f),  // Lower-right outer canopy
+        Triple(-0.08f, 0.66f, 0.75f),  // Upper-center front canopy
+        Triple(0.11f, -0.18f, 0.98f),  // Lower-center front canopy
+        Triple(-0.92f, 0.06f, 0.39f),  // Far-left outer canopy
+        Triple(0.90f, 0.08f, 0.43f),   // Far-right outer canopy
+        Triple(-0.32f, 0.82f, 0.47f),  // Top-left crown canopy
+        Triple(0.34f, 0.78f, 0.52f),   // Top-right crown canopy
+    )
+
+    val CANOPY_ATTACHMENT_POINTS: List<Triple<Float, Float, Float>> by lazy {
+        buildCanopyAttachmentPoints(60)
+    }
+
+    fun minNormalizedCanopyDistance(x: Float, y: Float, z: Float): Float {
+        var minD = Float.MAX_VALUE
+        for (b in TREE_CANOPY_BLOBS) {
+            val dx = (x - b.cx) / b.rx
+            val dy = (y - b.cy) / b.ry
+            val dz = (z - b.cz) / b.rz
+            val d = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+            if (d < minD) minD = d
+        }
+        return minD
+    }
+
+    private fun projectOntoOuterCanopy(dx: Float, dy: Float, dz: Float, outwardOffset: Float = 0.048f): Triple<Float, Float, Float> {
+        val len = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-5f)
+        val ux = dx / len
+        val uy = dy / len
+        val uz = dz / len
+        val ox = 0f
+        val oy = 0.36f
+        val oz = 0f
+
+        var tMax = 0.35f
+        for (b in TREE_CANOPY_BLOBS) {
+            val mx = (ox - b.cx) / b.rx
+            val my = (oy - b.cy) / b.ry
+            val mz = (oz - b.cz) / b.rz
+            val vx = ux / b.rx
+            val vy = uy / b.ry
+            val vz = uz / b.rz
+            val a = vx * vx + vy * vy + vz * vz
+            val bb = mx * vx + my * vy + mz * vz
+            val c = mx * mx + my * my + mz * mz - 1f
+            val disc = bb * bb - a * c
+            if (disc >= 0f && a > 1e-6f) {
+                val tExit = (-bb + kotlin.math.sqrt(disc)) / a
+                if (tExit > tMax) tMax = tExit
+            }
+        }
+
+        var t = tMax + outwardOffset
+        var px = ox + ux * t
+        var py = oy + uy * t
+        var pz = oz + uz * t
+        var guard = 0
+        while (minNormalizedCanopyDistance(px, py, pz) < 1.11f && guard < 10) {
+            t += 0.008f
+            px = ox + ux * t
+            py = oy + uy * t
+            pz = oz + uz * t
+            guard++
+        }
+        return Triple(px, py, pz)
+    }
+
+    private fun buildCanopyAttachmentPoints(maxCount: Int): List<Triple<Float, Float, Float>> {
+        val result = ArrayList<Triple<Float, Float, Float>>(maxCount)
+        for (dir in PRIMARY_APPLE_DIRS) {
+            if (result.size >= maxCount) break
+            result.add(projectOntoOuterCanopy(dir.first, dir.second, dir.third))
+        }
+        val goldenAngle = 2.3999632
+        var idx = 0
+        while (result.size < maxCount && idx < 400) {
+            val t = ((idx % 48) + 0.5) / 48.0
+            val phi = idx * goldenAngle + 1.85
+            val yNorm = 0.86 - 1.32 * t
+            val ringR = kotlin.math.sqrt((1.0 - yNorm * yNorm).coerceAtLeast(0.06))
+            val cand = projectOntoOuterCanopy(
+                (cos(phi) * ringR).toFloat(),
+                yNorm.toFloat(),
+                (sin(phi) * ringR).toFloat(),
+            )
+            val tooClose = result.any { existing ->
+                val ddx = existing.first - cand.first
+                val ddy = existing.second - cand.second
+                val ddz = existing.third - cand.third
+                (ddx * ddx + ddy * ddy + ddz * ddz) < (0.155f * 0.155f)
+            }
+            if (!tooClose) {
+                result.add(cand)
+            }
+            idx++
+        }
+        return result
+    }
+
+    fun companionProportionScale(companion: CompanionType): Float = when (companion) {
+        CompanionType.BUNNY -> 0.62f
+        CompanionType.CAT -> 0.64f
+        CompanionType.FOX -> 0.66f
+    }
 
     fun drawShadowDisc(
         shader: Toy3DShader,
@@ -247,10 +379,11 @@ object Solace3DParts {
         sipPitchDeg: Float = 0f,
         walkRollDeg: Float = 0f,
     ) {
+        val effScale = scale * companionProportionScale(companion)
         val cheerHopY = abs(sin(cheerAmt * PI * 3.0)).toFloat() * 0.24f * (if (cheerAmt > 0.01f) 1f else 0f)
         val totalHopY = cheerHopY + walkHopY
         val shadowScale = (1f - totalHopY * 1.1f).coerceIn(0.6f, 1f)
-        drawShadowDisc(shader, x, y + 0.01f, z, 0.22f * scale * shadowScale, 0.20f * scale * shadowScale, 0.24f)
+        drawShadowDisc(shader, x, y + 0.008f, z, 0.22f * effScale * shadowScale, 0.20f * effScale * shadowScale, 0.24f)
 
         val breath = 1f + sin((timeSec * 3.4f).toDouble()).toFloat() * (if (isPaused) 0.018f else 0.038f)
         val tailWag = sin((timeSec * (if (isPaused) 1.8f else 4.8f)).toDouble()).toFloat() * (if (isPaused) 6f else 18f)
@@ -262,11 +395,12 @@ object Solace3DParts {
         }
         val squashX = if (cheerHopY > 0.04f) 0.94f else 1f
         val stretchY = if (cheerHopY > 0.04f) 1.08f else 1f
+        val sipLift = if (sipPitchDeg > 0f) 0.05f * sin(Math.toRadians(sipPitchDeg.toDouble())).toFloat() * effScale else 0f
 
         val root = shader.buildModel(
-            tx = x, ty = y + totalHopY, tz = z,
+            tx = x, ty = y + totalHopY + sipLift, tz = z,
             rx = sipPitchDeg, ry = ryDeg, rz = walkRollDeg,
-            sx = scale * squashX, sy = scale * stretchY, sz = scale * squashX,
+            sx = effScale * squashX, sy = effScale * stretchY, sz = effScale * squashX,
         )
 
         when (companion) {
@@ -494,33 +628,36 @@ object Solace3DParts {
 
         // Swaying volumetric 3D foliage cluster
         val canopyRoot = shader.buildModel(tx = 0f, ty = 0.58f, tz = 0f, rz = swayDeg, parent = root)
-        val blobs = listOf(
-            // x, y, z, radius, gShade
-            Triple(0f, 0.42f, 0f) to (0.48f to 0.64f),
-            Triple(-0.30f, 0.30f, 0.16f) to (0.34f to 0.73f),
-            Triple(0.30f, 0.30f, 0.16f) to (0.34f to 0.70f),
-            Triple(-0.22f, 0.32f, -0.24f) to (0.33f to 0.67f),
-            Triple(0.24f, 0.32f, -0.22f) to (0.33f to 0.73f),
-            Triple(0f, 0.64f, 0.04f) to (0.34f to 0.76f),
-            Triple(0f, 0.22f, 0.28f) to (0.28f to 0.72f),
-        )
-        for ((pos, spec) in blobs) {
-            val (bx, by, bz) = pos
-            val (br, green) = spec
-            val bm = shader.buildModel(tx = bx, ty = by, tz = bz, sx = br, sy = br * 0.88f, sz = br, parent = canopyRoot)
-            shader.draw(SolaceMeshes.sphere, bm, r = 0.31f, g = green, b = 0.36f, specular = 0.08f, rimStrength = 0.26f)
+        for (b in TREE_CANOPY_BLOBS) {
+            val bm = shader.buildModel(tx = b.cx, ty = b.cy, tz = b.cz, sx = b.rx, sy = b.ry, sz = b.rz, parent = canopyRoot)
+            shader.draw(SolaceMeshes.sphere, bm, r = 0.31f, g = b.greenShade, b = 0.36f, specular = 0.08f, rimStrength = 0.26f)
         }
 
-        // 3D Apples nested around the 3D canopy
+        // 3D Apples nested cleanly on the outer surface of the 3D canopy
         for (apple in apples) {
             val isPicked = apple.id == pickedId
-            val popScale = if (apple.id == newlyGrownId) {
-                1.18f + sin((timeSec * 5f).toDouble()).toFloat() * 0.08f
-            } else {
-                apple.scale
+            val age = apple.popAgeSec
+            val animMult = when {
+                age != null && age < 0.55f -> {
+                    val t = (age / 0.55f).coerceIn(0f, 1f)
+                    val tm1 = t - 1f
+                    val c1 = 1.70158f
+                    val c3 = c1 + 1f
+                    (1f + c3 * tm1 * tm1 * tm1 + c1 * tm1 * tm1).coerceAtLeast(0.06f)
+                }
+                age != null && age < 0.95f -> {
+                    val b = (age - 0.55f) / 0.40f
+                    1f + sin(b * PI).toFloat() * 0.05f
+                }
+                else -> 1f
             }
+            val popBounceY = if (age != null && age < 0.65f) {
+                abs(sin((age / 0.65f) * PI * 2.0)).toFloat() * 0.032f * (1f - age / 0.65f)
+            } else 0f
+            val popScale = apple.scale * animMult
+
             val aM = shader.buildModel(
-                tx = apple.wx, ty = apple.wy, tz = apple.wz,
+                tx = apple.wx, ty = apple.wy + popBounceY, tz = apple.wz,
                 sx = popScale, sy = popScale, sz = popScale,
                 parent = canopyRoot,
             )
@@ -534,34 +671,40 @@ object Solace3DParts {
                 }
             }
 
-            // Ripe golden halo ring
-            if (!apple.harvested || isPicked) {
-                val haloR = if (isPicked) 0.115f else 0.105f
-                val pulse = 0.65f + 0.35f * sin((timeSec * 4f).toDouble()).toFloat()
-                val haloM = shader.buildModel(
-                    tx = 0f, ty = 0f, tz = 0f,
-                    rx = 90f, ry = timeSec * 55f,
-                    sx = haloR, sy = haloR, sz = haloR,
-                    parent = aM,
-                )
-                shader.draw(
-                    SolaceMeshes.ring, haloM,
-                    r = if (isPicked) 1f else 1f,
-                    g = if (isPicked) 1f else 0.88f,
-                    b = if (isPicked) 1f else 0.42f,
-                    alpha = if (isPicked) 0.95f else pulse * 0.85f,
-                    emissive = 0.95f,
-                    depthWrite = false,
-                )
-            }
+            val isRipe = !apple.harvested
+            val glowPulse = 0.5f + 0.5f * sin((timeSec * 2.4f + apple.wx * 3f).toDouble()).toFloat()
 
-            // Glossy 3D apple sphere
+            // Glossy 3D apple sphere (with subtle warm glow when ripe)
+            val bodyEmissive = when {
+                isPicked -> 0.28f
+                isRipe -> 0.14f + 0.10f * glowPulse
+                else -> 0f
+            }
             val bodyM = shader.buildModel(sx = 0.072f, sy = 0.068f, sz = 0.072f, parent = aM)
             shader.draw(
                 SolaceMeshes.sphere, bodyM,
                 r = apple.r, g = apple.g, b = apple.b,
+                emissive = bodyEmissive,
                 specular = 0.58f, shininess = 46f, rimStrength = 0.32f,
             )
+
+            // Subtle, soft aura around ripe/picked apples (no hard white outline ring)
+            if (isRipe || isPicked) {
+                val auraR = if (isPicked) 0.088f else 0.084f + 0.004f * glowPulse
+                val auraM = shader.buildModel(sx = auraR, sy = auraR * 0.94f, sz = auraR, parent = aM)
+                shader.draw(
+                    SolaceMeshes.sphere, auraM,
+                    r = (apple.r * 0.60f + 0.40f).coerceAtMost(1f),
+                    g = (apple.g * 0.60f + 0.36f).coerceAtMost(1f),
+                    b = (apple.b * 0.60f + 0.16f).coerceAtMost(1f),
+                    alpha = if (isPicked) 0.24f else 0.11f + 0.07f * glowPulse,
+                    emissive = 0.72f,
+                    specular = 0f,
+                    rimStrength = 0f,
+                    depthWrite = false,
+                )
+            }
+
             // Stem & tiny green leaf
             val stemM = shader.buildModel(tx = 0f, ty = 0.058f, tz = 0f, rz = -14f, sx = 0.008f, sy = 0.032f, sz = 0.008f, parent = aM)
             shader.draw(SolaceMeshes.cylinder, stemM, r = 0.42f, g = 0.27f, b = 0.14f)
@@ -829,9 +972,10 @@ object Solace3DParts {
         isWalking: Boolean = false,
         sipPitchDeg: Float = 0f,
     ) {
-        drawShadowDisc(shader, x, y + 0.01f, z, 0.13f * scale)
+        drawShadowDisc(shader, x, y + 0.006f, z, 0.115f * scale)
         val walkBob = if (isWalking) abs(sin((timeSec * 8.5f + x * 2f).toDouble())).toFloat() * 0.018f else sin((timeSec * 2.2f + x * 3f).toDouble()).toFloat() * 0.005f
-        val root = shader.buildModel(tx = x, ty = y + walkBob, tz = z, rx = sipPitchDeg, ry = ryDeg, sx = scale, sy = scale, sz = scale)
+        val sipLift = if (sipPitchDeg > 0f) 0.035f * sin(Math.toRadians(sipPitchDeg.toDouble())).toFloat() * scale else 0f
+        val root = shader.buildModel(tx = x, ty = y + walkBob + sipLift, tz = z, rx = sipPitchDeg, ry = ryDeg, sx = scale, sy = scale, sz = scale)
         // Wool puffs oriented along +Z forward
         val puffs = listOf(
             Triple(0f, 0.095f, -0.045f) to 0.068f,

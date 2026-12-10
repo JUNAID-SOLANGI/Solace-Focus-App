@@ -351,6 +351,7 @@ fun SolaceApp(
                                         SolaceTab.TREE -> TreeScreen(
                                             model = model,
                                             newlyGrownId = newlyGrownId,
+                                            onClearNewlyGrown = viewModel::clearNewlyGrownId,
                                             onHarvestApple = viewModel::harvestSingleApple,
                                             onHarvestAll = viewModel::harvestAllRipe,
                                             onExportBackup = {

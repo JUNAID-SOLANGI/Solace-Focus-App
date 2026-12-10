@@ -34,8 +34,8 @@ val SolaceSunRim = Color(0xFFFFD08A)
 val SolaceGoldText = Color(0xFFB9791F)
 val SolaceYellowGlow = Color(0xFFFFE27A)
 
-val MoodToughColor = Color(0xFFA8C94A)
-val MoodOkayColor = Color(0xFFF2B33D)
+val MoodToughColor = Color(0xFFF6C431)
+val MoodOkayColor = Color(0xFFFF8826)
 val MoodGoodColor = Color(0xFFE8443A)
 val MoodOnFireColor = Color(0xFFFF7AA8)
 
